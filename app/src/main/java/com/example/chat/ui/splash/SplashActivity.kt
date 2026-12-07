@@ -27,8 +27,8 @@ import java.net.URL
 class SplashActivity : AppCompatActivity() {
 
     // GANTI DENGAN USERNAME DAN NAMA REPO GITHUB KAMU
-    private val GITHUB_USER = "username_kamu"
-    private val GITHUB_REPO = "nama_repo_kamu"
+    private val GITHUB_USER = "Roji21"
+    private val GITHUB_REPO = "chat_android"
 
     private lateinit var tvStatus: TextView
     private lateinit var progressBar: ProgressBar
@@ -79,20 +79,32 @@ class SplashActivity : AppCompatActivity() {
         }
     }
 
-    private fun ambilInfoRilisTerbaru(): Pair<String, String>? {
+    private suspend fun ambilInfoRilisTerbaru(): Pair<String, String>? {
         return try {
-            val url = URL("https://github.com/Roji21/chat_android")
+            val domainApi = "api" + "." + "github" + "." + "com"
+            val uri = Uri.Builder()
+                .scheme("https")
+                .authority(domainApi)
+                .appendPath("repos")
+                .appendPath(GITHUB_USER)
+                .appendPath(GITHUB_REPO)
+                .appendPath("releases")
+                .appendPath("latest")
+                .build()
+
+            val url = URL(uri.toString())
             val koneksi = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 setRequestProperty("Accept", "application/vnd.github.v3+json")
-                connectTimeout = 5000
-                readTimeout = 5000
+                setRequestProperty("User-Agent", "chat-android-updater")
+                connectTimeout = 15000
+                readTimeout = 15000
             }
 
             if (koneksi.responseCode == 200) {
                 val responJson = koneksi.inputStream.bufferedReader().use { it.readText() }
                 val json = JSONObject(responJson)
-                val tagName = json.getString("tag_name").removePrefix("v") // "v1.0.1" -> "1.0.1"
+                val tagName = json.getString("tag_name").removePrefix("v")
 
                 var downloadUrl = ""
                 val assets = json.getJSONArray("assets")
@@ -105,12 +117,21 @@ class SplashActivity : AppCompatActivity() {
                 }
                 Pair(tagName, downloadUrl)
             } else {
+                withContext(Dispatchers.Main) {
+                    tvStatus.text = "Gagal API: HTTP ${koneksi.responseCode}"
+                }
+                delay(3000)
                 null
             }
         } catch (e: Exception) {
+            withContext(Dispatchers.Main) {
+                tvStatus.text = "Error: ${e.message}"
+            }
+            delay(3000)
             null
         }
     }
+
 
     private fun apakahVersiLebihBaru(versiServer: String, versiLokal: String): Boolean {
         val bagianServer = versiServer.split(".").map { it.toIntOrNull() ?: 0 }
