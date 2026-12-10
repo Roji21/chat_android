@@ -1,5 +1,6 @@
 package com.example.chat.ui.splash
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -219,7 +220,14 @@ class SplashActivity : AppCompatActivity() {
     }
 
     private fun masukKeMainActivity() {
-        startActivity(Intent(this, MainActivity::class.java))
+        val prefs = getSharedPreferences("SesiChatApp", Context.MODE_PRIVATE)
+        val tokenTersimpan = prefs.getString("auth_token", null)
+
+        if (tokenTersimpan.isNullOrEmpty()) {
+            startActivity(Intent(this, com.example.chat.ui.auth.LoginActivity::class.java))
+        } else {
+            startActivity(Intent(this, MainActivity::class.java))
+        }
         finish()
     }
 }
